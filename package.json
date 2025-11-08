@@ -1,0 +1,43 @@
+{
+  "name": "payload-workos-oauth",
+  "version": "1.0.0",
+  "description": "WorkOS OAuth plugin for Payload CMS - adds Google OAuth login to your Payload admin panel",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "payload",
+    "payloadcms",
+    "plugin",
+    "workos",
+    "oauth",
+    "authentication",
+    "google",
+    "sso"
+  ],
+  "author": "Bibek Thapa",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/payload-workos-oauth.git"
+  },
+  "peerDependencies": {
+    "payload": "^2.0.0",
+    "react": "^18.0.0"
+  },
+  "dependencies": {
+    "@workos-inc/node": "^7.27.5",
+    "jsonwebtoken": "^9.0.0"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.0",
+    "@types/react": "^18.0.0",
+    "typescript": "^5.0.0"
+  }
+}
