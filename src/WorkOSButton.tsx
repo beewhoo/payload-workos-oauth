@@ -110,4 +110,3 @@ const WorkOSButton: React.FC<WorkOSButtonProps> = ({
 };
 
 export default WorkOSButton;
-

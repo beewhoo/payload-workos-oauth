@@ -28,18 +28,18 @@ npm install payload-workos-oauth
 ### 1. Configure the plugin in your Payload config
 
 ```typescript
-import { buildConfig } from 'payload/config';
-import { workosOAuthPlugin } from 'payload-workos-oauth';
+import { buildConfig } from "payload/config";
+import { workosOAuthPlugin } from "payload-workos-oauth";
 
 export default buildConfig({
   // ... other config
   serverURL: process.env.PAYLOAD_PUBLIC_SERVER_URL,
   plugins: [
     workosOAuthPlugin({
-      clientID: process.env.WORKOS_CLIENT_ID || '',
-      clientSecret: process.env.WORKOS_API_KEY || '',
+      clientID: process.env.WORKOS_CLIENT_ID || "",
+      clientSecret: process.env.WORKOS_API_KEY || "",
       callbackURL: `${process.env.PAYLOAD_PUBLIC_SERVER_URL}/workos-oauth/callback`,
-      buttonLabel: 'Sign in with Google',
+      buttonLabel: "Sign in with Google",
     }),
   ],
 });
@@ -56,6 +56,7 @@ PAYLOAD_PUBLIC_SERVER_URL=https://your-domain.com
 ### 3. Configure WorkOS
 
 In your WorkOS dashboard:
+
 1. Add a redirect URI: `https://your-domain.com/workos-oauth/callback`
 2. Enable Google OAuth provider
 3. Copy your Client ID and API Key
@@ -66,30 +67,30 @@ Only users with `role: 'admin'` can log in via OAuth. Make sure your users colle
 
 ## Configuration Options
 
-| Option | Type | Required | Description |
-|--------|------|----------|-------------|
-| `clientID` | `string` | Yes | Your WorkOS Client ID |
-| `clientSecret` | `string` | Yes | Your WorkOS API Key |
-| `callbackURL` | `string` | Yes | The OAuth callback URL |
-| `buttonLabel` | `string` | No | Custom button text (default: "Sign in with Google") |
-| `authorizePath` | `string` | No | Custom authorization endpoint path (default: "/workos-oauth/authorize") |
-| `callbackPath` | `string` | No | Custom callback endpoint path (default: "/workos-oauth/callback") |
-| `successRedirect` | `string` | No | Custom redirect after login (default: "/admin") |
-| `components.Button` | `React.ComponentType` | No | Custom button component |
+| Option              | Type                  | Required | Description                                                             |
+| ------------------- | --------------------- | -------- | ----------------------------------------------------------------------- |
+| `clientID`          | `string`              | Yes      | Your WorkOS Client ID                                                   |
+| `clientSecret`      | `string`              | Yes      | Your WorkOS API Key                                                     |
+| `callbackURL`       | `string`              | Yes      | The OAuth callback URL                                                  |
+| `buttonLabel`       | `string`              | No       | Custom button text (default: "Sign in with Google")                     |
+| `authorizePath`     | `string`              | No       | Custom authorization endpoint path (default: "/workos-oauth/authorize") |
+| `callbackPath`      | `string`              | No       | Custom callback endpoint path (default: "/workos-oauth/callback")       |
+| `successRedirect`   | `string`              | No       | Custom redirect after login (default: "/admin")                         |
+| `components.Button` | `React.ComponentType` | No       | Custom button component                                                 |
 
 ## Custom Button Component
 
 You can provide your own button component:
 
 ```typescript
-import CustomButton from './CustomButton';
+import CustomButton from "./CustomButton";
 
 workosOAuthPlugin({
   // ... other options
   components: {
     Button: CustomButton,
   },
-})
+});
 ```
 
 Your custom button component will receive these props:
@@ -119,34 +120,6 @@ interface ButtonProps {
 - Cookies are set with `httpOnly` flag for security
 - All server-side modules are properly isolated from client bundle
 
-## Development
-
-For local development with ngrok or similar tunneling services:
-
-```bash
-PAYLOAD_PUBLIC_SERVER_URL=https://your-ngrok-url.ngrok.app
-```
-
-Make sure to:
-1. Access Payload through the same URL set in `PAYLOAD_PUBLIC_SERVER_URL`
-2. Add the ngrok callback URL to your WorkOS dashboard
-
-## Troubleshooting
-
-### Cookie not being set
-
-Make sure you're accessing Payload through the same domain specified in `PAYLOAD_PUBLIC_SERVER_URL`. Cookies are domain-specific.
-
-### User not found
-
-Ensure the user exists in your Payload users collection with:
-- The same email as their Google account
-- `role: 'admin'`
-
-### Webpack errors
-
-This plugin handles webpack configuration automatically to prevent Node.js modules from being bundled for the browser.
-
 ## License
 
 MIT
@@ -158,4 +131,3 @@ Bibek Thapa
 ## Contributing
 
 Contributions are welcome! Please open an issue or submit a pull request.
-

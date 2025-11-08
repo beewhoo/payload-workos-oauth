@@ -1,4 +1,5 @@
 import { Config } from "payload/config";
+import type { Field } from "payload/types";
 import { createElement } from "react";
 
 import WorkOSButton from "./WorkOSButton";
@@ -195,14 +196,23 @@ function workosOAuthPluginServer(
                 };
 
                 if (!fieldAffectsData(field) && fieldHasSubFields(field)) {
-                  field.fields.forEach((subField) => {
-                    if (fieldAffectsData(subField) && subField.saveToJWT) {
+                  field.fields.forEach((subField: Field) => {
+                    if (
+                      fieldAffectsData(subField) &&
+                      "saveToJWT" in subField &&
+                      subField.saveToJWT &&
+                      "name" in subField
+                    ) {
                       result[subField.name] = userForJWT[subField.name];
                     }
                   });
                 }
 
-                if (fieldAffectsData(field) && field.saveToJWT) {
+                if (
+                  fieldAffectsData(field) &&
+                  "saveToJWT" in field &&
+                  field.saveToJWT
+                ) {
                   result[field.name] = userForJWT[field.name];
                 }
 
@@ -263,4 +273,3 @@ function workosOAuthPluginServer(
     ]),
   };
 }
-
