@@ -35,6 +35,12 @@ export interface WorkOSPluginOptions {
   buttonLabel?: string;
 
   /**
+   * Hide the default email/password login form and show only OAuth button
+   * (default: false)
+   */
+  hideDefaultLogin?: boolean;
+
+  /**
    * Custom button component
    */
   components?: {
@@ -44,4 +50,3 @@ export interface WorkOSPluginOptions {
     }>;
   };
 }
-

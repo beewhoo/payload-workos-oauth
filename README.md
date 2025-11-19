@@ -73,10 +73,31 @@ Only users with `role: 'admin'` can log in via OAuth. Make sure your users colle
 | `clientSecret`      | `string`              | Yes      | Your WorkOS API Key                                                     |
 | `callbackURL`       | `string`              | Yes      | The OAuth callback URL                                                  |
 | `buttonLabel`       | `string`              | No       | Custom button text (default: "Sign in with Google")                     |
+| `hideDefaultLogin`  | `boolean`             | No       | Hide the default email/password login form (default: false)             |
 | `authorizePath`     | `string`              | No       | Custom authorization endpoint path (default: "/workos-oauth/authorize") |
 | `callbackPath`      | `string`              | No       | Custom callback endpoint path (default: "/workos-oauth/callback")       |
 | `successRedirect`   | `string`              | No       | Custom redirect after login (default: "/admin")                         |
 | `components.Button` | `React.ComponentType` | No       | Custom button component                                                 |
+
+## Hide Default Login Form
+
+If you want to show **only** the OAuth button and hide the default email/password login form, set `hideDefaultLogin` to `true`:
+
+```typescript
+workosOAuthPlugin({
+  clientID: process.env.WORKOS_CLIENT_ID || "",
+  clientSecret: process.env.WORKOS_API_KEY || "",
+  callbackURL: `${process.env.PAYLOAD_PUBLIC_SERVER_URL}/workos-oauth/callback`,
+  buttonLabel: "Sign in with Google",
+  hideDefaultLogin: true, // This will hide the email/password form
+});
+```
+
+When `hideDefaultLogin` is enabled:
+
+- Only the OAuth button will be displayed on the login page
+- The default email/password form will be hidden
+- The "OR" divider will not be shown
 
 ## Custom Button Component
 

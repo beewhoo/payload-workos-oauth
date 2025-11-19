@@ -3,6 +3,7 @@ import type { Field } from "payload/types";
 import { createElement } from "react";
 
 import WorkOSButton from "./WorkOSButton";
+import WorkOSButtonSimple from "./WorkOSButtonSimple";
 import type { WorkOSPluginOptions } from "./types";
 
 export { WorkOSButton, WorkOSPluginOptions };
@@ -26,6 +27,43 @@ function workosOAuthPluginClient(
   incoming: Config,
   options: WorkOSPluginOptions
 ): Config {
+  const authorizePath = options.authorizePath || "/workos-oauth/authorize";
+  const buttonLabel = options.buttonLabel || "Sign in with Google";
+
+  // If hideDefaultLogin is enabled, use simple button and add CSS to hide the form
+  if (options.hideDefaultLogin) {
+    const buttonComponent = options.components?.Button ?? WorkOSButtonSimple;
+    return {
+      ...incoming,
+      admin: {
+        ...incoming.admin,
+        components: {
+          ...incoming.admin?.components,
+          beforeLogin: (incoming.admin?.components?.beforeLogin || []).concat(
+            () =>
+              createElement(buttonComponent, {
+                authorizePath,
+                buttonLabel,
+              })
+          ),
+          afterLogin: (incoming.admin?.components?.afterLogin || []).concat(
+            () =>
+              createElement("style", {
+                children: `
+                  /* Hide the default login form when hideDefaultLogin is enabled */
+                  .template-default form,
+                  .template-default .form-submit {
+                    display: none !important;
+                  }
+                `,
+              })
+          ),
+        },
+      },
+    };
+  }
+
+  // Otherwise, just add the button before the login form
   const button = options.components?.Button ?? WorkOSButton;
   return button
     ? {
@@ -37,9 +75,8 @@ function workosOAuthPluginClient(
             beforeLogin: (incoming.admin?.components?.beforeLogin || []).concat(
               () =>
                 createElement(button, {
-                  authorizePath:
-                    options.authorizePath || "/workos-oauth/authorize",
-                  buttonLabel: options.buttonLabel || "Sign in with Google",
+                  authorizePath,
+                  buttonLabel,
                 })
             ),
           },
