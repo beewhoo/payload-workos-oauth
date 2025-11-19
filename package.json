@@ -1,6 +1,6 @@
 {
   "name": "payload-workos-oauth",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "WorkOS OAuth plugin for Payload CMS - adds Google OAuth login to your Payload admin panel",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
