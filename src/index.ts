@@ -1,6 +1,5 @@
-import { Config } from "payload/config";
-import type { Field } from "payload/types";
-import { createElement } from "react";
+import type { Config, Field } from "payload";
+import React from "react";
 
 import WorkOSButton from "./WorkOSButton";
 import WorkOSButtonSimple from "./WorkOSButtonSimple";
@@ -25,7 +24,7 @@ export const workosOAuthPlugin =
 
 function workosOAuthPluginClient(
   incoming: Config,
-  options: WorkOSPluginOptions
+  options: WorkOSPluginOptions,
 ): Config {
   const authorizePath = options.authorizePath || "/workos-oauth/authorize";
   const buttonLabel = options.buttonLabel || "Sign in with Google";
@@ -33,6 +32,25 @@ function workosOAuthPluginClient(
   // If hideDefaultLogin is enabled, use simple button and add CSS to hide the form
   if (options.hideDefaultLogin) {
     const buttonComponent = options.components?.Button ?? WorkOSButtonSimple;
+
+    // Create wrapper components that will be used as CustomComponents
+    const ButtonComponent: React.FC = () =>
+      React.createElement(buttonComponent, {
+        authorizePath,
+        buttonLabel,
+      });
+
+    const StyleComponent: React.FC = () =>
+      React.createElement("style", {
+        children: `
+          /* Hide the default login form when hideDefaultLogin is enabled */
+          .template-default form,
+          .template-default .form-submit {
+            display: none !important;
+          }
+        `,
+      });
+
     return {
       ...incoming,
       admin: {
@@ -40,23 +58,10 @@ function workosOAuthPluginClient(
         components: {
           ...incoming.admin?.components,
           beforeLogin: (incoming.admin?.components?.beforeLogin || []).concat(
-            () =>
-              createElement(buttonComponent, {
-                authorizePath,
-                buttonLabel,
-              })
+            ButtonComponent as any,
           ),
           afterLogin: (incoming.admin?.components?.afterLogin || []).concat(
-            () =>
-              createElement("style", {
-                children: `
-                  /* Hide the default login form when hideDefaultLogin is enabled */
-                  .template-default form,
-                  .template-default .form-submit {
-                    display: none !important;
-                  }
-                `,
-              })
+            StyleComponent as any,
           ),
         },
       },
@@ -65,40 +70,36 @@ function workosOAuthPluginClient(
 
   // Otherwise, just add the button before the login form
   const button = options.components?.Button ?? WorkOSButton;
-  return button
-    ? {
-        ...incoming,
-        admin: {
-          ...incoming.admin,
-          components: {
-            ...incoming.admin?.components,
-            beforeLogin: (incoming.admin?.components?.beforeLogin || []).concat(
-              () =>
-                createElement(button, {
-                  authorizePath,
-                  buttonLabel,
-                })
-            ),
-          },
-        },
-      }
-    : incoming;
+
+  if (!button) {
+    return incoming;
+  }
+
+  // Create wrapper component
+  const ButtonComponent: React.FC = () =>
+    React.createElement(button, {
+      authorizePath,
+      buttonLabel,
+    });
+
+  return {
+    ...incoming,
+    admin: {
+      ...incoming.admin,
+      components: {
+        ...incoming.admin?.components,
+        beforeLogin: (incoming.admin?.components?.beforeLogin || []).concat(
+          ButtonComponent as any,
+        ),
+      },
+    },
+  };
 }
 
 function workosOAuthPluginServer(
   incoming: Config,
-  options: WorkOSPluginOptions
+  options: WorkOSPluginOptions,
 ): Config {
-  // Import server-only modules
-  const { WorkOS } = require("@workos-inc/node");
-  const jwt = require("jsonwebtoken");
-  const getCookieExpiration =
-    require("payload/dist/utilities/getCookieExpiration").default;
-  const {
-    fieldAffectsData,
-    fieldHasSubFields,
-  } = require("payload/dist/fields/config/types");
-
   const callbackPath =
     options.callbackPath ||
     (options.callbackURL && new URL(options.callbackURL).pathname) ||
@@ -113,41 +114,15 @@ function workosOAuthPluginServer(
     ...incoming,
     admin: {
       ...incoming.admin,
-      webpack: (webpackConfig) => {
-        const config =
-          incoming.admin?.webpack?.(webpackConfig) || webpackConfig;
-
-        return {
-          ...config,
-          resolve: {
-            ...config.resolve,
-            alias: {
-              ...config.resolve?.alias,
-              "@workos-inc/node": false,
-              jsonwebtoken: false,
-            },
-            fallback: {
-              ...config.resolve?.fallback,
-              crypto: false,
-              https: false,
-              http: false,
-              stream: false,
-              url: false,
-              zlib: false,
-              buffer: false,
-              fs: false,
-              path: false,
-            },
-          },
-        };
-      },
     },
     endpoints: (incoming.endpoints || []).concat([
       {
         path: authorizePath,
         method: "get",
-        root: true,
-        handler: async (_req, res) => {
+        handler: async (_req: any) => {
+          // Import server-only modules dynamically
+          const { WorkOS } = await import("@workos-inc/node");
+
           // Redirect to WorkOS authorization URL with Google OAuth provider
           const workos = new WorkOS(options.clientSecret);
           const authorizationUrl = workos.sso.getAuthorizationUrl({
@@ -156,26 +131,34 @@ function workosOAuthPluginServer(
             provider: "GoogleOAuth",
           });
 
-          res.redirect(authorizationUrl);
+          return Response.redirect(authorizationUrl);
         },
       },
       {
         path: callbackPath,
         method: "get",
-        root: true,
-        async handler(req, res) {
-          console.log("WorkOS OAuth callback hit!");
-          console.log("Query params:", req.query);
+        async handler(req: any) {
+          // Import server-only modules dynamically
+          const { WorkOS } = await import("@workos-inc/node");
+          const jwt = await import("jsonwebtoken");
 
-          const { code, error } = req.query;
+          console.log("WorkOS OAuth callback hit!");
+          console.log("Query params:", req.searchParams);
+
+          const code = req.searchParams.get("code");
+          const error = req.searchParams.get("error");
 
           if (error) {
             req.payload.logger.error("WorkOS OAuth error:", error);
-            return res.redirect("/admin/login?error=auth_failed");
+            return Response.redirect(
+              new URL("/admin/login?error=auth_failed", req.url).toString(),
+            );
           }
 
           if (!code) {
-            return res.redirect("/admin/login?error=no_code");
+            return Response.redirect(
+              new URL("/admin/login?error=no_code", req.url).toString(),
+            );
           }
 
           try {
@@ -203,9 +186,11 @@ function workosOAuthPluginServer(
 
             if (!users.docs || !users.docs.length) {
               req.payload.logger.error(
-                "User not found or not authorized as admin"
+                "User not found or not authorized as admin",
               );
-              return res.redirect("/admin/login?error=unauthorized");
+              return Response.redirect(
+                new URL("/admin/login?error=unauthorized", req.url).toString(),
+              );
             }
 
             const user = users.docs[0];
@@ -225,9 +210,30 @@ function workosOAuthPluginServer(
             const collectionConfig = req.payload.collections["users"].config;
             const userForJWT = JSON.parse(JSON.stringify(user));
 
+            // Helper function to check if field affects data
+            const fieldAffectsData = (field: any): boolean => {
+              return (
+                "name" in field &&
+                field.name &&
+                field.type !== "ui" &&
+                field.type !== "tabs" &&
+                field.type !== "row" &&
+                field.type !== "collapsible"
+              );
+            };
+
+            // Helper function to check if field has subfields
+            const fieldHasSubFields = (field: any): boolean => {
+              return (
+                "fields" in field &&
+                Array.isArray(field.fields) &&
+                field.fields.length > 0
+              );
+            };
+
             // Decide which user fields to include in the JWT
             const fieldsToSign = collectionConfig.fields.reduce(
-              (signedFields, field: any) => {
+              (signedFields: any, field: any) => {
                 const result = {
                   ...signedFields,
                 };
@@ -259,7 +265,7 @@ function workosOAuthPluginServer(
                 email: userForJWT.email,
                 id: userForJWT.id,
                 collection: collectionConfig.slug,
-              } as any
+              } as any,
             );
 
             // Sign the JWT
@@ -273,11 +279,16 @@ function workosOAuthPluginServer(
             const cookieName = `${req.payload.config.cookiePrefix}-token`;
             console.log("Setting cookie:", cookieName);
 
+            // Helper function to calculate cookie expiration
+            const getCookieExpiration = (tokenExpiration: number): Date => {
+              return new Date(Date.now() + tokenExpiration * 1000);
+            };
+
             const cookieOptions: any = {
               path: "/",
               httpOnly: true,
               expires: getCookieExpiration(
-                collectionConfig.auth.tokenExpiration
+                collectionConfig.auth.tokenExpiration,
               ),
             };
 
@@ -295,15 +306,44 @@ function workosOAuthPluginServer(
             }
 
             console.log("Cookie options:", cookieOptions);
-            res.cookie(cookieName, token, cookieOptions);
+
+            // Build cookie string
+            let cookieString = `${cookieName}=${token}; Path=${cookieOptions.path}`;
+            if (cookieOptions.httpOnly) {
+              cookieString += "; HttpOnly";
+            }
+            if (cookieOptions.secure) {
+              cookieString += "; Secure";
+            }
+            if (cookieOptions.sameSite) {
+              cookieString += `; SameSite=${cookieOptions.sameSite}`;
+            }
+            if (cookieOptions.domain) {
+              cookieString += `; Domain=${cookieOptions.domain}`;
+            }
+            if (cookieOptions.expires) {
+              cookieString += `; Expires=${cookieOptions.expires.toUTCString()}`;
+            }
 
             console.log("Redirecting to admin dashboard");
-            // Redirect to admin dashboard
-            return res.redirect(options.successRedirect || "/admin");
+            // Redirect to admin dashboard with cookie
+            const redirectUrl = new URL(
+              options.successRedirect || "/admin",
+              req.url,
+            ).toString();
+            return new Response(null, {
+              status: 302,
+              headers: {
+                Location: redirectUrl,
+                "Set-Cookie": cookieString,
+              },
+            });
           } catch (error: any) {
             console.error("WorkOS OAuth callback error:", error);
             req.payload.logger.error("WorkOS OAuth callback error:", error);
-            return res.redirect("/admin/login?error=auth_failed");
+            return Response.redirect(
+              new URL("/admin/login?error=auth_failed", req.url).toString(),
+            );
           }
         },
       },

@@ -2,6 +2,9 @@
 
 WorkOS OAuth plugin for Payload CMS - adds Google OAuth login to your Payload admin panel.
 
+> **Version 2.0.0+** supports Payload CMS v3.72.0+
+> For Payload v2, use [v1.x](https://github.com/beewhoo/payload-workos-oauth/tree/v1.1.0)
+
 ## Features
 
 - 🔐 Google OAuth authentication via WorkOS
@@ -10,18 +13,27 @@ WorkOS OAuth plugin for Payload CMS - adds Google OAuth login to your Payload ad
 - 🍪 JWT-based authentication with secure cookies
 - ⚡ No session middleware required
 - 🎯 Easy integration with existing Payload CMS projects
+- 🎭 Optional: Hide default email/password login form
 
 ## Installation
 
+### For Payload v3 (Current)
+
 ```bash
-npm install payload-workos-oauth
+npm install payload-workos-oauth@^2.0.0
+```
+
+### For Payload v2 (Legacy)
+
+```bash
+npm install payload-workos-oauth@^1.0.0
 ```
 
 ## Prerequisites
 
 1. A [WorkOS](https://workos.com) account
 2. Google OAuth configured in your WorkOS dashboard
-3. Payload CMS v2.0.0 or higher
+3. **Payload CMS v3.72.0 or higher** (or v2.0.0+ for v1.x of this plugin)
 
 ## Usage
 
