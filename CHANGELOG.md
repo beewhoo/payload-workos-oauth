@@ -7,33 +7,87 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.0.0] - 2024-11-19
+## [2.0.0] - 2026-01-19
 
-### Breaking Changes
+### 🚨 BREAKING CHANGES
 
-- **Updated to support Payload CMS v3.72.0+**
-- **Dropped support for Payload CMS v2.x** (use v1.x for Payload v2)
-- Updated peerDependencies to require `payload: ^3.72.0`
-- Added support for React 19 (`react: ^18.0.0 || ^19.0.0`)
+This version is a **complete rewrite** for Payload CMS v3 compatibility. The plugin now uses Payload v3's component system.
+
+#### What Changed
+
+1. **Manual Component Registration Required** - You must now add the `BeforeLogin` component to your Payload config
+2. **Import Map Generation Required** - You must run `npm run generate:importmap` after installation
+3. **Plugin Options Simplified** - Removed `buttonLabel`, `hideDefaultLogin`, and `components.Button` options
+4. **Component Props** - Button customization now done via component props instead of plugin options
+
+#### Migration Guide
+
+**Before (v1.x):**
+
+```typescript
+plugins: [
+  workosOAuthPlugin({
+    clientID: process.env.WORKOS_CLIENT_ID!,
+    clientSecret: process.env.WORKOS_API_KEY!,
+    callbackURL: `${process.env.PAYLOAD_PUBLIC_SERVER_URL}/workos-oauth/callback`,
+    buttonLabel: "Sign in with Google",
+    hideDefaultLogin: false,
+  }),
+];
+```
+
+**After (v2.0):**
+
+```typescript
+admin: {
+  components: {
+    beforeLogin: ["payload-workos-oauth/BeforeLogin"],
+  },
+},
+plugins: [
+  workosOAuthPlugin({
+    clientID: process.env.WORKOS_CLIENT_ID!,
+    clientSecret: process.env.WORKOS_API_KEY!,
+    callbackURL: `${process.env.PAYLOAD_PUBLIC_SERVER_URL}/workos-oauth/callback`,
+  }),
+]
+```
+
+**Then run:**
+
+```bash
+npm run generate:importmap
+```
+
+### Added
+
+- ✨ New `BeforeLogin` component for Payload v3
+- ✨ Component props: `authorizePath`, `buttonLabel`, `showDivider`
+- ✨ Export `BeforeLoginProps` type for TypeScript users
+- 📚 Comprehensive documentation with Payload v3 examples
+- 📦 Package exports for `./BeforeLogin` path
 
 ### Changed
 
-- Updated imports from `payload/config` and `payload/types` to `payload`
-- Modernized type imports to match Payload v3 API
+- 🔄 Plugin now only handles server-side OAuth endpoints (no client-side logic)
+- 🔄 Users must manually add `BeforeLogin` component to their config
+- 🔄 Converted all `require()` to dynamic `import()` for ESM compatibility
+- 🔄 Updated handler signatures to use Web API (`Request`/`Response`) instead of Express
+- 🔄 Updated to Payload v3.72.0+ peer dependency
 
-### Migration Guide
+### Removed
 
-If you're using Payload v2, stay on v1.x of this plugin:
+- ❌ Removed `buttonLabel` option from plugin (now a component prop)
+- ❌ Removed `hideDefaultLogin` option from plugin (use `showDivider={false}` on component)
+- ❌ Removed `components.Button` option from plugin (create custom component instead)
+- ❌ Removed automatic component injection (not supported in Payload v3)
 
-```bash
-npm install payload-workos-oauth@^1.0.0
-```
+### Fixed
 
-If you're using Payload v3, upgrade to v2.x:
-
-```bash
-npm install payload-workos-oauth@^2.0.0
-```
+- 🐛 Fixed TypeScript errors with Payload v3 endpoint handler signatures
+- 🐛 Fixed ESM compatibility issues with server-side imports
+- 🐛 Replaced deprecated Payload internal utilities with inline implementations
+- 🐛 Fixed cookie setting to use `Set-Cookie` header instead of Express `res.cookie()`
 
 ## [1.1.0] - 2024-11-19
 

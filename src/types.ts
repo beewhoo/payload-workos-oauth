@@ -28,25 +28,4 @@ export interface WorkOSPluginOptions {
    * Redirect path after successful login (default: /admin)
    */
   successRedirect?: string;
-
-  /**
-   * Button label text (default: "Sign in with Google")
-   */
-  buttonLabel?: string;
-
-  /**
-   * Hide the default email/password login form and show only OAuth button
-   * (default: false)
-   */
-  hideDefaultLogin?: boolean;
-
-  /**
-   * Custom button component
-   */
-  components?: {
-    Button?: React.ComponentType<{
-      authorizePath: string;
-      buttonLabel: string;
-    }>;
-  };
 }

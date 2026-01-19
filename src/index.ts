@@ -1,100 +1,22 @@
 import type { Config, Field } from "payload";
-import React from "react";
-
-import WorkOSButton from "./WorkOSButton";
-import WorkOSButtonSimple from "./WorkOSButtonSimple";
 import type { WorkOSPluginOptions } from "./types";
 
-export { WorkOSButton, WorkOSPluginOptions };
-
-// Detect client side
-const CLIENTSIDE = typeof window !== "undefined";
+export { WorkOSPluginOptions };
+export {
+  default as BeforeLogin,
+  type BeforeLoginProps,
+} from "./components/BeforeLogin";
 
 /**
  * WorkOS OAuth Plugin for Payload CMS Admin Login
  * Adds Google OAuth button to the admin login page
+ *
  */
 export const workosOAuthPlugin =
   (options: WorkOSPluginOptions) =>
   (incoming: Config): Config => {
-    return CLIENTSIDE
-      ? workosOAuthPluginClient(incoming, options)
-      : workosOAuthPluginServer(incoming, options);
+    return workosOAuthPluginServer(incoming, options);
   };
-
-function workosOAuthPluginClient(
-  incoming: Config,
-  options: WorkOSPluginOptions,
-): Config {
-  const authorizePath = options.authorizePath || "/workos-oauth/authorize";
-  const buttonLabel = options.buttonLabel || "Sign in with Google";
-
-  // If hideDefaultLogin is enabled, use simple button and add CSS to hide the form
-  if (options.hideDefaultLogin) {
-    const buttonComponent = options.components?.Button ?? WorkOSButtonSimple;
-
-    // Create wrapper components that will be used as CustomComponents
-    const ButtonComponent: React.FC = () =>
-      React.createElement(buttonComponent, {
-        authorizePath,
-        buttonLabel,
-      });
-
-    const StyleComponent: React.FC = () =>
-      React.createElement("style", {
-        children: `
-          /* Hide the default login form when hideDefaultLogin is enabled */
-          .template-default form,
-          .template-default .form-submit {
-            display: none !important;
-          }
-        `,
-      });
-
-    return {
-      ...incoming,
-      admin: {
-        ...incoming.admin,
-        components: {
-          ...incoming.admin?.components,
-          beforeLogin: (incoming.admin?.components?.beforeLogin || []).concat(
-            ButtonComponent as any,
-          ),
-          afterLogin: (incoming.admin?.components?.afterLogin || []).concat(
-            StyleComponent as any,
-          ),
-        },
-      },
-    };
-  }
-
-  // Otherwise, just add the button before the login form
-  const button = options.components?.Button ?? WorkOSButton;
-
-  if (!button) {
-    return incoming;
-  }
-
-  // Create wrapper component
-  const ButtonComponent: React.FC = () =>
-    React.createElement(button, {
-      authorizePath,
-      buttonLabel,
-    });
-
-  return {
-    ...incoming,
-    admin: {
-      ...incoming.admin,
-      components: {
-        ...incoming.admin?.components,
-        beforeLogin: (incoming.admin?.components?.beforeLogin || []).concat(
-          ButtonComponent as any,
-        ),
-      },
-    },
-  };
-}
 
 function workosOAuthPluginServer(
   incoming: Config,
